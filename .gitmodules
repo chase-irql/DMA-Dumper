@@ -1,6 +1,0 @@
-[submodule "external/StrataDMA"]
-	path = external/StrataDMA
-	url = https://github.com/chase-irql/StrataDMA.git
-[submodule "external/imgui"]
-	path = external/imgui
-	url = https://github.com/ocornut/imgui.git
