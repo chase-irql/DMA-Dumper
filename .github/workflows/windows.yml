@@ -16,19 +16,27 @@ concurrency:
 
 jobs:
   build-and-test:
-    name: Build and test (MSVC x64)
+    name: Build and test (${{ matrix.configuration }}, MSVC x64)
     runs-on: windows-2022
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - configuration: Debug
+            preset: windows-msvc-debug
+          - configuration: Release
+            preset: windows-msvc-release
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Configure
         run: cmake --preset windows-msvc
 
       - name: Build
-        run: cmake --build --preset windows-msvc-release
+        run: cmake --build --preset ${{ matrix.preset }}
 
       - name: Test
-        run: ctest --preset windows-msvc-release
+        run: ctest --preset ${{ matrix.preset }}

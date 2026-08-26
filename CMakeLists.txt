@@ -10,6 +10,11 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "StrataDump requires a 64-bit toolchain.")
 endif()
 
+if(NOT MSVC)
+    message(FATAL_ERROR
+        "StrataDump currently requires the MSVC-compatible Windows toolchain.")
+endif()
+
 include(FetchContent)
 
 set(STRATA_DMA_BUILD_EXAMPLE OFF CACHE BOOL
@@ -27,12 +32,18 @@ FetchContent_Declare(
 FetchContent_Declare(
     imgui
     GIT_REPOSITORY https://github.com/ocornut/imgui.git
-    GIT_TAG v1.92.9b
-    GIT_SHALLOW TRUE
+    # Dear ImGui v1.92.9b.
+    GIT_TAG f1cc2ae15e53a861a874c3034aae6798fde194ab
     GIT_PROGRESS TRUE
 )
 
 FetchContent_MakeAvailable(stratadma imgui)
+
+# MemProcFS's Windows header uses NTSTATUS without including winternl.h.
+# Keep this compatibility fix private to the pinned StrataDMA sources.
+if(MSVC)
+    target_compile_options(strata_dma PRIVATE /EHsc /FIwinternl.h)
+endif()
 
 add_library(imgui_win32_dx11 STATIC
     "${imgui_SOURCE_DIR}/imgui.cpp"
@@ -85,7 +96,7 @@ target_link_libraries(StrataDump PRIVATE
 )
 
 if(MSVC)
-    target_compile_options(StrataDump PRIVATE /W4 /permissive- /utf-8)
+    target_compile_options(StrataDump PRIVATE /EHsc /W4 /permissive- /utf-8)
     target_link_options(StrataDump PRIVATE
         /DELAYLOAD:vmm.dll
         /DELAYLOAD:leechcore.dll
@@ -98,7 +109,18 @@ add_custom_command(TARGET StrataDump POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${STRATADUMP_INFO_DB}"
         "$<TARGET_FILE_DIR:StrataDump>/info.db"
-    COMMENT "Copying the MemProcFS symbol database"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${PROJECT_SOURCE_DIR}/LICENSE"
+        "$<TARGET_FILE_DIR:StrataDump>/LICENSE"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${PROJECT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
+        "$<TARGET_FILE_DIR:StrataDump>/THIRD_PARTY_NOTICES.md"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory
+        "$<TARGET_FILE_DIR:StrataDump>/licenses"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${PROJECT_SOURCE_DIR}/LICENSES/GPL-3.0.txt"
+        "$<TARGET_FILE_DIR:StrataDump>/licenses/GPL-3.0.txt"
+    COMMENT "Copying runtime data and license notices"
 )
 
 include(CTest)
@@ -119,7 +141,7 @@ if(BUILD_TESTING)
     )
     if(MSVC)
         target_compile_options(StrataDumpTests PRIVATE
-            /W4 /permissive- /utf-8)
+            /EHsc /W4 /permissive- /utf-8)
     endif()
     add_test(NAME StrataDump.AppTypes COMMAND StrataDumpTests)
 endif()

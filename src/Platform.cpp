@@ -17,6 +17,9 @@
 #include <system_error>
 #include <utility>
 
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND window,
+    UINT message, WPARAM wParam, LPARAM lParam);
+
 namespace dma_dumper {
 namespace {
 
@@ -408,8 +411,6 @@ bool Platform::Initialize(std::wstring title, int width, int height,
     impl_->contextCreated = true;
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    io.ConfigDpiScaleFonts = true;
-    io.ConfigDpiScaleViewports = true;
     io.IniFilename = nullptr;
     ImGui::StyleColorsDark();
 
