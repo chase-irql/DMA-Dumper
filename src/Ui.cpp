@@ -65,6 +65,8 @@ const Palette& Colors()
 void ApplyTheme(float scale)
 {
     ImGuiStyle& style = ImGui::GetStyle();
+    // Always scale from pristine metrics so repeated DPI changes cannot
+    // compound padding, rounding, or target sizes.
     style = ImGuiStyle{};
     ImGui::StyleColorsDark();
     const Palette& colors = Colors();
@@ -299,6 +301,66 @@ bool ActionButton(const char* label, bool enabled, const char* reason,
         ImGui::SetTooltip("%s", reason);
     }
     return enabled && clicked;
+}
+
+void DrawAboutPopup(float scale)
+{
+    ImGuiViewport* viewport = ImGui::GetMainViewport();
+    const float maximumWidth = (std::max)(280.0f * scale,
+        viewport->WorkSize.x - 36.0f * scale);
+    const float popupWidth = (std::min)(500.0f * scale, maximumWidth);
+    ImGui::SetNextWindowSize(ImVec2(popupWidth, 0.0f), ImGuiCond_Appearing);
+
+    constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_AlwaysAutoResize |
+        ImGuiWindowFlags_NoSavedSettings;
+    if (!ImGui::BeginPopupModal("About StrataDump##about_modal", nullptr,
+            flags)) {
+        return;
+    }
+
+    ImGui::TextUnformatted("StrataDump");
+    DrawMutedText("Copyright (c) 2026 StrataDump contributors.");
+    ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+
+    DrawMutedText("License");
+    DrawWrappedText(
+        "Licensed under the GNU Affero General Public License version 3 "
+        "or later (AGPL-3.0-or-later).",
+        Colors().text);
+    ImGui::Dummy(ImVec2(0.0f, 3.0f * scale));
+    DrawWrappedText(
+        "You may copy, redistribute, and modify StrataDump under those "
+        "license terms.",
+        Colors().textMuted);
+    ImGui::Dummy(ImVec2(0.0f, 3.0f * scale));
+    DrawWrappedText(
+        "This program comes with absolutely no warranty, to the extent "
+        "permitted by law.",
+        Colors().textMuted);
+
+    ImGui::Dummy(ImVec2(0.0f, 5.0f * scale));
+    DrawMutedText("Source code and license");
+    constexpr const char* sourceUrl =
+        "https://github.com/chase-irql/DMA-Dumper";
+    DrawWrappedText(sourceUrl, Colors().accentHover);
+
+    ImGui::Dummy(ImVec2(0.0f, 5.0f * scale));
+    DrawMutedText("Third-party software");
+    DrawWrappedText(
+        "See THIRD_PARTY_NOTICES.md distributed with this application "
+        "for dependency licenses and attributions.",
+        Colors().textMuted);
+
+    ImGui::Dummy(ImVec2(0.0f, 7.0f * scale));
+    if (ActionButton("Copy source URL##about_copy", true, nullptr)) {
+        ImGui::SetClipboardText(sourceUrl);
+    }
+    ImGui::SameLine();
+    if (ActionButton("Close##about_close", true, nullptr)) {
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::SetItemDefaultFocus();
+    ImGui::EndPopup();
 }
 
 void DrawEmptyState(std::string_view title, std::string_view description,
@@ -703,6 +765,9 @@ void Ui::Impl::DrawHeader(float scale)
     const float lineStart = ImGui::GetCursorPosX();
     const float lineWidth = ImGui::GetContentRegionAvail().x;
     const float badgeWidth = StatusBadgeWidth(backendStatus, scale);
+    const float aboutWidth = 62.0f * scale;
+    const float controlGap = 8.0f * scale;
+    const float controlsWidth = aboutWidth + controlGap + badgeWidth;
     const float titleWidth = ImGui::CalcTextSize("StrataDump").x;
 
     ImGui::PushStyleColor(ImGuiCol_Text, Colors().accent);
@@ -711,16 +776,22 @@ void Ui::Impl::DrawHeader(float scale)
     ImGui::SameLine(0.0f, 5.0f * scale);
     ImGui::TextUnformatted("DUMP");
 
-    if (lineWidth >= titleWidth + badgeWidth + 90.0f * scale) {
-        ImGui::SameLine(lineStart + lineWidth - badgeWidth);
+    if (lineWidth >= titleWidth + controlsWidth + 90.0f * scale) {
+        ImGui::SameLine(lineStart + lineWidth - controlsWidth);
     } else {
         ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
     }
+    if (ActionButton("About##about", true, nullptr,
+            ImVec2(aboutWidth, 0.0f))) {
+        ImGui::OpenPopup("About StrataDump##about_modal");
+    }
+    ImGui::SameLine(0.0f, controlGap);
     DrawStatusBadge(backendStatus, scale);
 
     DrawMutedText("Process and module explorer");
     ImGui::Dummy(ImVec2(0.0f, 5.0f * scale));
     ImGui::Separator();
+    DrawAboutPopup(scale);
 }
 
 void Ui::Impl::DrawGlobalState(float scale)
