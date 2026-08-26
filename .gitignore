@@ -1,0 +1,33 @@
+# Build output
+/build/
+/out/
+/cmake-build-*/
+/.vs/
+
+# Visual Studio
+*.sln
+*.vcxproj*
+*.user
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+
+# Runtime files supplied by MemProcFS
+vmm.dll
+leechcore.dll
+info.db
+
+# Generated dumps and local settings
+*.dmp
+*.dump
+*.ini
+/dumps/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
